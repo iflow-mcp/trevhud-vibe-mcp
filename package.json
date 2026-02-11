@@ -1,12 +1,11 @@
 {
-  "name": "vibe-mcp",
+  "name": "@iflow-mcp/trevhud-vibe-mcp",
   "version": "0.1.0",
   "description": "MCP server that generates music based on code context",
-  "private": true,
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "vibe-mcp": "build/index.js"
+    "iflow-mcp-trevhud-vibe-mcp": "build/index.js"
   },
   "files": [
     "build"

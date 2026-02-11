@@ -1,9 +1,16 @@
-import Speaker from "speaker";
 import ffmpeg from "fluent-ffmpeg";
 import { Readable, Transform } from "stream";
 import fs from "fs";
 import path from "path";
 import { URL } from "url";
+
+// Try to import speaker, but handle gracefully if it's not available
+let Speaker: any = null;
+try {
+  Speaker = require("speaker");
+} catch (e) {
+  console.warn("Warning: speaker module not available. Audio playback will be disabled.");
+}
 
 /**
  * Custom transform stream for volume control
@@ -127,7 +134,7 @@ interface PlayerSlot {
   id: string;
   active: boolean;
   volume: number;
-  speaker: Speaker | null;
+  speaker: any;
   volumeTransform: VolumeTransform | null;
   ffmpegCommand: ffmpeg.FfmpegCommand | null;
   filePath: string | null;
@@ -142,6 +149,7 @@ export class AudioPlayer {
   private fadeTime: number; // Fade time in milliseconds
   private fadeInterval: number; // Interval for fade steps in milliseconds
   private fadeTimer: NodeJS.Timeout | null = null;
+  private speakerAvailable: boolean;
 
   /**
    * Create a new AudioPlayer
@@ -151,6 +159,7 @@ export class AudioPlayer {
   constructor(fadeTime: number = 2000, fadeInterval: number = 50) {
     this.fadeTime = fadeTime;
     this.fadeInterval = fadeInterval;
+    this.speakerAvailable = Speaker !== null;
 
     // Initialize player slots
     this.playerA = {
@@ -173,8 +182,12 @@ export class AudioPlayer {
       filePath: null,
     };
 
-    // Check if ffmpeg is installed
-    this.checkFfmpegInstalled();
+    if (!this.speakerAvailable) {
+      console.warn("Audio playback disabled: speaker module not available");
+    } else {
+      // Check if ffmpeg is installed
+      this.checkFfmpegInstalled();
+    }
   }
 
   /**
@@ -247,6 +260,12 @@ export class AudioPlayer {
    */
   async play(fileUrl: string, fadeIn: boolean = true): Promise<void> {
     try {
+      // If speaker is not available, log and return success
+      if (!this.speakerAvailable) {
+        console.log(`Audio playback disabled. Music generated at: ${fileUrl}`);
+        return Promise.resolve();
+      }
+
       const filePath = this.getFilePathFromUrl(fileUrl);
 
       // Check if file exists
